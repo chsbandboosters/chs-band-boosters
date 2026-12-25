@@ -176,6 +176,21 @@
     #papers .doc-empty { background: #fff8e8; border: 1px solid #e0c36a; padding: 10px 12px; }
     #papers .doc-results p { margin: 6px 0; }
     #papers .doc-detail { display: block; font-weight: 400; color: #24324a; margin-top: 2px; }
+    #papers .money-line { display: flex; gap: 18px; align-items: flex-end; margin: 0 0 12px; }
+    #papers .money-line .stack-field { flex: 1; margin: 0; }
+    #papers .money-line .amount-field { flex: 0 0 9.5rem; }
+    #papers .money-line .form-label,
+    #papers .clean-form .form-label { display: block; margin: 8px 0 4px; }
+    #papers .money-summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 0 0 8px; }
+    #papers .form-foot { display: none; }
+    @media print {
+      #papers .form-foot { display: flex !important; justify-content: space-between; position: fixed; bottom: 0; left: 0; right: 0; font-size: 10px; color: #111; background: #fff; }
+      #papers [data-vote].skip-print { display: none !important; }
+      #papers .clean-form .money-banner,
+      #papers .clean-form .money-banner.left { background: #fff !important; color: #111 !important; border: 1px solid #111 !important; }
+      #papers .clean-form .money-banner span,
+      #papers .clean-form .money-banner b { color: #111 !important; }
+    }
     #papers .doc-tax-note { background: #fff8e8; border: 1px solid #e0c36a; padding: 10px 12px; margin: 0 0 8px; }
     #papers .folder-steps { background: #f4f7fb; border: 1px solid #d5deee; border-radius: 8px; padding: 10px 12px; margin: 0 0 14px; max-width: 40rem; }
     #papers .folder-steps .steps { margin: 6px 0; }
@@ -383,7 +398,7 @@
       #papers .clean-form .minutes-title { font-size: 12px !important; font-weight: 700 !important; line-height: 1.1 !important; margin: 2px 0 0 !important; color: #111 !important; }
       #papers .clean-form .clean-block { margin: 0 !important; }
       #papers .clean-form .clean-block h2,
-      #papers .clean-form .money-card h2 { font-size: 12px !important; margin: 2px 0 0 !important; color: var(--navy) !important; line-height: 1.1 !important; }
+      #papers .clean-form .money-card h2 { font-size: 12px !important; margin: 2px 0 0 !important; color: #111 !important; line-height: 1.1 !important; }
       #papers .clean-form .clean-money,
       #papers .clean-form .clean-cols { display: flex !important; gap: 8px !important; align-items: flex-end !important; margin: 0 !important; }
       #papers .clean-form .dollar { display: flex !important; align-items: center !important; width: 6.5rem !important; flex: none !important; }
@@ -2137,7 +2152,9 @@
     }
     function buildCleanForms(box) {
       function line(name, extra, cls) {
-        return '<input class="line' + (cls ? " " + cls : "") + '" autocomplete="off"' + (name ? ' name="' + name + '"' : "") + (extra || "") + ">";
+        var dated = name === "date" || name === "signed-date";
+        var limit = dated ? ' placeholder="MM/DD/YYYY" maxlength="32"' : "";
+        return '<input class="line' + (cls ? " " + cls : "") + '" autocomplete="off"' + (name ? ' name="' + name + '"' : "") + limit + (extra || "") + ">";
       }
       function area(extra) {
         return '<textarea class="line long-text" rows="4" autocomplete="off"' + (extra || "") + '></textarea><p class="continue-note">If this fills the printed box, the rest prints in the continuation area. Keep any dollar amount in the text.</p><p class="motion-warn" hidden>This is longer than the printed box. The full text, including the last line, prints in the continuation area.</p><p class="print-continue"></p>';
@@ -2146,7 +2163,7 @@
         return '<section class="clean-block"><h2>' + title + "</h2>" + inner + "</section>";
       }
       function kind() {
-        return '<div class="clean-kind"><span>Kind of meeting</span><label><input type="radio" name="kind" value="Regular meeting"><i></i> Regular</label><label><input type="radio" name="kind" value="March meeting"><i></i> March</label><label><input type="radio" name="kind" value="Special meeting"><i></i> Special</label></div>';
+        return '<div class="clean-kind"><span>Kind of meeting</span><label><input type="radio" name="kind" value="Regular meeting"><i></i> Regular</label><label><input type="radio" name="kind" value="March meeting"><i></i> March</label><label><input type="radio" name="kind" value="Special meeting"><i></i> Special</label></div><p class="money-hint">March means the annual meeting in March, when officers are elected. It is not a regular monthly meeting.</p>';
       }
       function head(form, title) {
         var logo = form.querySelector(".doc-logo");
@@ -2181,7 +2198,7 @@
         sheet.querySelectorAll("input, textarea, select").forEach(function (el) { if (el.name) el.removeAttribute("name"); });
         var paper = document.createElement("div");
         paper.className = "clean-form";
-        paper.innerHTML = head(form, title) + body;
+        paper.innerHTML = head(form, title) + body + '<p class="form-foot"><span>' + title + '</span><span>Page <span class="form-page"></span></span></p>';
         var actions = document.createElement("div");
         actions.className = "clean-actions no-print";
         Array.from(sheet.querySelectorAll("button")).forEach(function (btn) {
@@ -2198,8 +2215,8 @@
       var sign = box.querySelector("#part-signin");
       if (sign) {
         var names = "";
-        for (var i = 0; i < 20; i++) names += "<li data-person>" + line("", ' data-field="name"') + line("", ' data-field="phone"', "skip") + "</li>";
-        mount(sign, "Meeting sign-in", facts([["Date", "date"]]) + '<p class="signin-count no-print" id="signin-count">0 names</p><p class="clean-block"><h2>Name</h2></p><ol class="clean-sign" id="signin-people">' + names + "</ol>");
+        for (var i = 0; i < 18; i++) names += "<li data-person>" + line("", ' data-field="name" maxlength="48"') + line("", ' data-field="phone"', "skip") + "</li>";
+        mount(sign, "Meeting sign-in", facts([["Date (MM/DD/YYYY)", "date"]]) + '<div class="clean-meta"><label class="clean-fact"><span>Sheet</span>' + line("sheet", ' maxlength="3"') + '</label><label class="clean-fact"><span>of</span>' + line("sheets", ' maxlength="3"') + '</label></div><p class="money-hint">Use another sheet when more than 18 people sign in. Keep each sheet to one page.</p><p class="signin-count no-print" id="signin-count">0 names</p><p class="clean-block"><h2>Name</h2></p><ol class="clean-sign" id="signin-people">' + names + "</ol>");
       }
       var agenda = box.querySelector("#part-agenda");
       if (agenda) {
@@ -2210,7 +2227,7 @@
           for (var n = 0; n < part[1]; n++) list += area(' data-agenda="' + part[0] + '"');
           list += "</li>";
         });
-        mount(agenda, "Agenda", facts([["Date", "date"]]) + list + "</ol>");
+        mount(agenda, "Agenda", facts([["Date (MM/DD/YYYY)", "date"], ["Time", "time"], ["Location", "place"]], false) + kind() + list + "</ol>");
       }
       var minutes = box.querySelector("#part-minutes");
       if (minutes) {
@@ -2218,16 +2235,16 @@
         var order = '<ol class="minutes-order clean-order">';
         notes.forEach(function (part, index) {
           order += '<li class="minutes-block"><p class="minutes-title">' + part[0] + "</p>";
-          if (part[1] === "approve") order += '<p class="clean-kind clean-approve"><label><input type="checkbox"><i></i> Approved</label><label><input type="checkbox"><i></i> Corrected</label></p>' + area(' name="note-' + (index + 1) + '"');
+          if (part[1] === "approve") order += '<p class="clean-kind clean-approve"><label><input type="checkbox" name="approved-written"><i></i> Approved as written</label><label><input type="checkbox" name="approved-corrections"><i></i> Approved with corrections</label></p>' + area(' name="corrections"');
           else for (var n = 0; n < part[1]; n++) order += area(' name="note-' + (index + 1) + (n ? String.fromCharCode(97 + n) : "") + '"');
           order += "</li>";
         });
         order += "</ol>";
-        mount(minutes, "Meeting notes", facts([["Date", "date"], ["Started", "started"], ["Ended", "ended"], ["Led by", "led"], ["Secretary", "secretary"], ["Number present", "present"]], false) + kind() + order + '<label class="clean-fact"><span>Next meeting</span>' + line("next") + '</label><p class="clean-signoff"><span>Secretary</span><i></i></p>');
+        mount(minutes, "Meeting notes", facts([["Date (MM/DD/YYYY)", "date"], ["Started", "started"], ["Ended", "ended"], ["Location", "place"], ["Led by", "led"], ["Secretary", "secretary"], ["Number present", "present"]], false) + kind() + order + block("Decisions, who is responsible, and due date", area(' name="decisions"')) + '<label class="clean-fact"><span>Next meeting</span>' + line("next") + '</label><p class="clean-signoff"><span>Secretary signature</span><i></i></p><label class="clean-fact"><span>Signature date (MM/DD/YYYY)</span>' + line("signed-date") + "</label>");
       }
       var treasurer = box.querySelector("#part-treasurer");
       if (treasurer) {
-        mount(treasurer, "Treasurer report", '<div class="clean-meta"><label class="clean-fact"><span>Date</span>' + line("date") + '</label><label class="clean-fact"><span>Prepared by</span>' + line("by") + "</label></div>" + block("Report title", line("title", ' placeholder="October Treasurer Report"')) + '<p class="money-hint">Write what happened, then the amount. Leave a line blank if you do not need it.</p>' + [1, 2, 3, 4].map(function (n) { return block("Item " + n, '<label class="form-field"><span class="form-label">What happened</span>' + line("item-" + n + "-what") + '</label><label class="form-field"><span class="form-label">Amount</span>' + line("item-" + n + "-detail") + "</label>"); }).join("") + [1, 2].map(function (n) { return block("Balance " + n, '<label class="form-field"><span class="form-label">Account</span>' + line("balance-" + n + "-name") + '</label><label class="form-field"><span class="form-label">Amount</span>' + line("balance-" + n + "-amount", ' inputmode="decimal"') + "</label>"); }).join("") + block("Note", '<p class="money-hint">Checks that have not cleared go here.</p><textarea class="line long-text" name="note" rows="10"></textarea>') + '<p class="clean-signoff"><span>Treasurer</span><i></i></p>');
+        mount(treasurer, "Treasurer report", '<div class="clean-meta"><label class="clean-fact"><span>Date (MM/DD/YYYY)</span>' + line("date") + '</label><label class="clean-fact"><span>Prepared by</span>' + line("by", ' maxlength="48"') + "</label></div>" + block("Report title", line("title", ' placeholder="October Treasurer Report" maxlength="80"')) + '<p class="money-hint">The description and the dollar amount sit on the same line. Prepared by is the person who wrote the report. The signature at the bottom is the treasurer.</p>' + [1, 2, 3, 4].map(function (n) { return '<div class="money-line"><label class="stack-field"><span class="form-label">Item ' + n + " — what happened</span>" + line("item-" + n + "-what", ' maxlength="80"') + '</label><label class="stack-field amount-field"><span class="form-label">Amount ($)</span>' + line("item-" + n + "-detail", ' inputmode="decimal" maxlength="16"') + "</label></div>"; }).join("") + [1, 2].map(function (n) { return '<div class="money-line"><label class="stack-field"><span class="form-label">Account name</span>' + line("balance-" + n + "-name", ' maxlength="48"') + '</label><label class="stack-field amount-field"><span class="form-label">Balance ($)</span>' + line("balance-" + n + "-amount", ' inputmode="decimal" maxlength="16"') + "</label></div>"; }).join("") + block("Outstanding checks and notes", '<textarea class="line long-text" name="note" rows="6" maxlength="800"></textarea>') + '<div class="money-line"><label class="stack-field"><span class="form-label">Treasurer signature</span>' + line("signed", ' maxlength="48"') + '</label><label class="stack-field"><span class="form-label">Signature date (MM/DD/YYYY)</span>' + line("signed-date") + "</label></div>");
         treasurer.querySelectorAll("button").forEach(function (btn) {
           var label = (btn.textContent || "").replace(/\s+/g, " ").trim();
           if (label === "Add money in" || label === "Add money out") btn.remove();
@@ -2235,14 +2252,14 @@
       }
       var fund = box.querySelector("#part-fundraiser");
       if (fund) {
-        mount(fund, "Fundraising report", facts([["Date", "date"]], false) + block("Fundraiser name", line("name")) + block("Gross revenue", line("came", ' inputmode="decimal"')) + block("Total expenses", line("cost", ' inputmode="decimal"')) + block("Net profit", '<b data-total="left">$0.00</b><span id="fund-pct"></span><p class="money-hint">By hand: net profit = gross revenue − total expenses. The total above uses that same math.</p>') + block("Where the profit goes", line("goes")) + '<section class="money-card" id="product-card"><h2>Products</h2><p class="money-hint" id="product-total">Product details are optional. Leave this blank for a restaurant night. These lines stay on this report. They are not added to the treasurer report.</p><div id="product-rows"><div class="product-row" data-product><input class="line" data-field="item" placeholder="Product" autocomplete="off"><input class="line" data-field="price" inputmode="decimal" placeholder="Selling price" autocomplete="off"><input class="line" data-field="vendor" inputmode="decimal" placeholder="Vendor cost" autocomplete="off"><input class="line" data-field="qty" inputmode="decimal" placeholder="Quantity" autocomplete="off"></div></div><p class="no-print"><button type="button" class="gold-btn" id="add-product">Add a product</button></p></section>' + block("Note", '<textarea class="line long-text" name="note" rows="3"></textarea><p class="motion-warn" hidden>This text does not fit in the box. The full text prints in the continuation area.</p><p class="print-continue"></p>') + '<p class="clean-signoff"><span>Signed</span><i></i></p>');
+        mount(fund, "Fundraising report", facts([["Date (MM/DD/YYYY)", "date"], ["Prepared by", "by"]], false) + block("Fundraiser name", line("name", ' maxlength="80"')) + '<section class="clean-block"><h2>Financial summary</h2><p class="money-hint">The website subtracts for you. On the downloaded PDF, net profit = gross revenue − total expenses. Do that subtraction by hand.</p><div class="money-summary">' + block("Gross revenue ($)", line("came", ' inputmode="decimal" maxlength="16"')) + block("Total expenses ($)", line("cost", ' inputmode="decimal" maxlength="16"')) + block("Net profit ($)", '<b data-total="left">$0.00</b>') + "</div></section>" + block("Where the profit goes", line("goes", ' maxlength="80"')) + '<section class="money-card" id="product-card"><h2>Products</h2><p class="money-hint" id="product-total">Optional. Leave this blank for a restaurant night. A product name can be as long as White Chocolate Bundt Cakes. These lines stay on this report. They are not added to the treasurer report.</p><div id="product-rows"><div class="product-row" data-product><input class="line" data-field="item" placeholder="Product" maxlength="48" autocomplete="off"><input class="line" data-field="price" inputmode="decimal" maxlength="12" placeholder="Selling price" autocomplete="off"><input class="line" data-field="vendor" inputmode="decimal" maxlength="12" placeholder="Vendor cost" autocomplete="off"><input class="line" data-field="qty" inputmode="decimal" maxlength="8" placeholder="Quantity" autocomplete="off"></div></div><p class="no-print"><button type="button" class="gold-btn" id="add-product">Add a product</button></p></section>' + block("Note", '<textarea class="line long-text" name="note" rows="3" maxlength="300"></textarea>') + '<div class="money-line"><label class="stack-field"><span class="form-label">Signature</span>' + line("signed", ' maxlength="48"') + '</label><label class="stack-field"><span class="form-label">Signature date (MM/DD/YYYY)</span>' + line("signed-date") + "</label></div>");
       }
       var votes = box.querySelector("#part-votes");
       if (votes) {
         function vote(n) {
           return '<section class="clean-block" data-vote="' + n + '"><h2>Motion ' + n + "</h2>" + block("Motion", area(' data-field="what"')) + block("Proposed by", line("", ' data-field="by"')) + block("Seconded by", line("", ' data-field="second"')) + '<div class="clean-meta"><label class="clean-fact"><span>Votes for</span>' + line("", ' data-field="yes" inputmode="numeric"') + '</label><label class="clean-fact"><span>Votes against</span>' + line("", ' data-field="no" inputmode="numeric"') + '</label><label class="clean-fact"><span>Abstentions</span>' + line("", ' data-field="abstain" inputmode="numeric"') + "</label></div>" + block("Result", line("", ' data-field="passed" placeholder="Passed or failed"')) + block("Notes", area(' data-field="note"')) + (n > 1 ? '<p class="no-print"><button type="button" class="text-btn remove-motion">Remove</button></p>' : "") + "</section>";
         }
-        mount(votes, "Motions and votes", facts([["Date", "date"]]) + '<p class="money-hint no-print">Add every motion from this meeting. Type the result the committee agreed to. This page does not decide pass or fail, because the bylaws are not stored here as a voting rule.</p>' + vote(1) + vote(2));
+        mount(votes, "Motions and votes", facts([["Date (MM/DD/YYYY)", "date"]]) + '<p class="money-hint no-print">Add every motion from this meeting. Type the result the committee agreed to. This page does not decide pass or fail. Print only the motions you used.</p>' + vote(1) + vote(2));
         var voteActions = votes.querySelector(".clean-actions");
         if (!voteActions) {
           voteActions = document.createElement("div");
@@ -2319,7 +2336,7 @@
       block.appendChild(who);
       var list = document.createElement("ol");
       list.className = "sign-lines";
-      for (var i = 0; i < 20; i++) list.appendChild(document.createElement("li"));
+      for (var i = 0; i < 18; i++) list.appendChild(document.createElement("li"));
       block.appendChild(list);
       var title = sheet.querySelector("h1");
       if (title) title.insertAdjacentElement("afterend", block);
@@ -2459,6 +2476,11 @@
           if (pwBox) pwBox.hidden = !passwordTab;
           var tools = document.getElementById("print-row");
           if (tools) tools.hidden = passwordTab || button.getAttribute("data-sheet") === "desk";
+          var ownSave = document.getElementById("save-papers");
+          if (ownSave) {
+            var openArticle = document.getElementById("sheet-" + (button.getAttribute("data-sheet") || ""));
+            ownSave.hidden = !!(openArticle && openArticle.querySelector("#save-signin, #save-agenda, #save-meeting, #save-treasurer, #save-fundraiser, #save-votes"));
+          }
           var fileHelp = document.getElementById("file-help");
           if (fileHelp) fileHelp.hidden = passwordTab || button.getAttribute("data-sheet") === "desk";
           if (passwordTab) {
@@ -2566,12 +2588,12 @@
     }
     function offerPdfForms(box) {
       [
-        ["part-signin", "forms/meeting-sign-in.pdf?v=112", "Meeting-sign-in.pdf", "Meeting sign-in", "part-file-signin", "Sign-in sheets", "sign-in", "Save sign-in", "Meeting sign-in, then Save sign-in.", "Type the date, choose one kind of meeting, and type the names.", "View saved sign-in sheets"],
-        ["part-agenda", "forms/agenda.pdf?v=112", "Agenda.pdf", "Agenda", "part-file-agenda", "Agendas", "agenda", "Save agenda", "Meetings, then Agenda, then Save agenda.", "Type the date, choose one kind of meeting, and type the agenda lines. If a line fills the printed box, finish it in the continuation area and keep any dollar amount.", "View saved agendas"],
-        ["part-minutes", "forms/meeting-notes.pdf?v=112", "Meeting-notes.pdf", "Meeting notes", "part-file-minutes", "Minutes", "meeting notes", "Save meeting notes", "Meetings, then Meeting notes, then Save meeting notes.", "Type the date, choose one kind of meeting, and type the notes. If a note fills the printed box, finish it in the continuation area and keep any dollar amount.", "View saved meeting notes"],
-        ["part-treasurer", "forms/treasurer-report.pdf?v=115", "Treasurer-report.pdf", "Treasurer report", "part-file-treasurer", "Treasurer reports", "treasurer report", "Save treasurer report", "Financial, then Treasurer, then Save treasurer report.", "Type the report title, each item, the two balances, and any checks that have not cleared.", "View saved treasurer reports"],
-        ["part-fundraiser", "forms/fundraising-report.pdf?v=115", "Fundraising-report.pdf", "Fundraising report", "part-file-fund", "Fundraising reports", "fundraiser report", "Save fundraising report", "Fundraising, then Fundraiser, then Save fundraising report.", "Type the gross revenue and the expenses. By hand, net profit = gross revenue − expenses. Product lines are optional for a restaurant night.", "View saved fundraising reports"],
-        ["part-votes", "forms/votes.pdf?v=112", "Votes.pdf", "Votes", "part-file-votes", "Votes", "votes", "Save votes", "Meetings, then Motions and votes, then Save votes.", "Type the motion, who proposed it, who seconded it, votes for, votes against, abstentions, the result, and notes. If the motion fills the printed box, finish it in the continuation area and keep any dollar amount. You do not have to print and scan a vote.", "View saved votes"]
+        ["part-signin", "forms/meeting-sign-in.pdf?v=116", "Meeting-sign-in.pdf", "Meeting sign-in", "part-file-signin", "Sign-in sheets", "sign-in", "Save sign-in", "Meeting sign-in, then Save sign-in.", "Type the date as MM/DD/YYYY, choose one kind of meeting, and type the names. March is the annual meeting.", "View saved sign-in sheets"],
+        ["part-agenda", "forms/agenda.pdf?v=116", "Agenda.pdf", "Agenda", "part-file-agenda", "Agendas", "agenda", "Save agenda", "Meetings, then Agenda, then Save agenda.", "Type the date as MM/DD/YYYY, the time, the location, and the agenda lines. Print the continuation page only if you used it.", "View saved agendas"],
+        ["part-minutes", "forms/meeting-notes.pdf?v=116", "Meeting-notes.pdf", "Meeting notes", "part-file-minutes", "Minutes", "meeting notes", "Save meeting notes", "Meetings, then Meeting notes, then Save meeting notes.", "Use the same section order as the agenda. Mark approved as written or approved with corrections.", "View saved meeting notes"],
+        ["part-treasurer", "forms/treasurer-report.pdf?v=116", "Treasurer-report.pdf", "Treasurer report", "part-file-treasurer", "Treasurer reports", "treasurer report", "Save treasurer report", "Financial, then Treasurer, then Save treasurer report.", "Prepared by is the writer. The treasurer signature is separate. Amounts can include 12345.67.", "View saved treasurer reports"],
+        ["part-fundraiser", "forms/fundraising-report.pdf?v=116", "Fundraising-report.pdf", "Fundraising report", "part-file-fund", "Fundraising reports", "fundraiser report", "Save fundraising report", "Fundraising, then Fundraiser, then Save fundraising report.", "The website calculates net profit. On the PDF, subtract by hand. Product names can be as long as White Chocolate Bundt Cakes.", "View saved fundraising reports"],
+        ["part-votes", "forms/votes.pdf?v=116", "Votes.pdf", "Votes", "part-file-votes", "Votes", "votes", "Save votes", "Meetings, then Motions and votes, then Save votes.", "Print only the motion pages you used. Type the result. The form does not decide pass or fail.", "View saved votes"]
       ].forEach(function (item) {
         var part = box.querySelector("#" + item[0]);
         if (!part) return;
@@ -2979,10 +3001,14 @@
         + line("Date", date)
         + line("Started", fieldText(form, "started"))
         + line("Ended", fieldText(form, "ended"))
+        + line("Location", fieldText(form, "place"))
         + line("Kind of meeting", kind)
         + line("Led by", fieldText(form, "led"))
         + line("Secretary", fieldText(form, "secretary"))
         + line("Number present", fieldText(form, "present"))
+        + line("Minutes", (form.querySelector('[name="approved-written"]') && form.querySelector('[name="approved-written"]').checked ? "Approved as written. " : "") + (form.querySelector('[name="approved-corrections"]') && form.querySelector('[name="approved-corrections"]').checked ? "Approved with corrections. " : "") + fieldText(form, "corrections"))
+        + line("Decisions", fieldText(form, "decisions"))
+        + line("Signature date", fieldText(form, "signed-date"))
         + moneyHtml
         + sectionNotes
         + talkedBlock
@@ -3353,7 +3379,7 @@
       var box = form.querySelector("#signin-people");
       var sample = box && box.querySelector("[data-person]");
       if (!sample) return;
-      var count = Math.max(people.length, 6);
+      var count = Math.max(people.length, 18);
       box.innerHTML = "";
       for (var i = 0; i < count; i++) {
         var row = sample.cloneNode(true);
@@ -3492,11 +3518,15 @@
         table += "<tr><td>" + (index + 1) + "</td><td>" + escHtml(person.name) + "</td><td>" + escHtml(person.phone || "") + "</td></tr>";
       });
       table += "</tbody></table>";
-      var page = embedSheet(sheetPage(date + " sign-in", labeled("Date", date) + labeled("Meeting", meeting) + labeled("Attendance", String(people.length)) + "<h2>Meeting sign-in</h2>" + table), { sheet: "signin", date: date, meeting: meeting, kind: kind, people: people });
+      var sheetNo = fieldText(form, "sheet");
+      var sheetTotal = fieldText(form, "sheets");
+      var page = embedSheet(sheetPage(date + " sign-in", labeled("Date", date) + labeled("Meeting", meeting) + labeled("Sheet", sheetNo && sheetTotal ? sheetNo + " of " + sheetTotal : "") + labeled("Attendance", String(people.length)) + "<h2>Meeting sign-in</h2>" + table), { sheet: "signin", date: date, meeting: meeting, kind: kind, people: people, sheet: sheetNo, sheets: sheetTotal });
       var result = await saveFilledSheet("part-file-signin", "part-file-signin", date + " sign-in", page, function () { clearFields(form); writePeople(form, []); }, "part-signin");
       if (result === "restore") {
         setField(form, "date", date);
         setField(form, "meeting", meeting);
+        setField(form, "sheet", sheetNo);
+        setField(form, "sheets", sheetTotal);
         setKind(form, kind);
         writePeople(form, people);
       }
@@ -3560,17 +3590,21 @@
         return;
       }
       var meeting = fieldText(form, "meeting");
+      var when = fieldText(form, "time");
+      var where = fieldText(form, "place");
       var picked = form.querySelector('input[name="kind"]:checked');
       var kind = picked ? picked.value : "";
       var list = "<ol>";
       items.forEach(function (item) { list += "<li>" + escHtml(item) + "</li>"; });
       list += "</ol>";
       var typed = fieldText(form, "items");
-      var page = embedSheet(sheetPage(date + " agenda", labeled("Date", date) + labeled("Meeting", meeting) + labeled("Kind of meeting", kind) + "<h2>Agenda</h2>" + list), { sheet: "agenda", date: date, meeting: meeting, kind: kind, items: typed, agenda: agenda });
+      var page = embedSheet(sheetPage(date + " agenda", labeled("Date", date) + labeled("Time", when) + labeled("Location", where) + labeled("Meeting", meeting) + labeled("Kind of meeting", kind) + "<h2>Agenda</h2>" + list), { sheet: "agenda", date: date, meeting: meeting, time: when, place: where, kind: kind, items: typed, agenda: agenda });
       var result = await saveFilledSheet("part-file-agenda", "part-file-agenda", date + " agenda", page, function () { clearFields(form); }, "part-agenda");
       if (result === "restore") {
         setField(form, "date", date);
         setField(form, "meeting", meeting);
+        setField(form, "time", when);
+        setField(form, "place", where);
         setField(form, "items", typed);
         if (agenda.length) {
           form.querySelectorAll(".agenda-order input, .agenda-order textarea").forEach(function (input, index) {
@@ -3610,6 +3644,7 @@
         if (titleBox) titleBox.focus();
         return;
       }
+      var signedDate = fieldText(live, "signed-date");
       var body = labeled("Date", date) + labeled("Prepared by", by) + labeled("Report title", titleText);
       items.forEach(function (item, index) {
         body += "<h2>Item " + (index + 1) + "</h2>" + labeled("What happened", item.what) + labeled("Amount", item.detail);
@@ -3617,9 +3652,9 @@
       balances.forEach(function (item, index) {
         body += "<h2>Balance " + (index + 1) + "</h2>" + labeled("Account", item.name) + labeled("Amount", item.amount);
       });
-      body += noteBlock(note);
+      body += noteBlock(note) + labeled("Treasurer signature", fieldText(live, "signed")) + labeled("Signature date", signedDate);
       var heading = date + (titleText ? " " + titleText : " treasurer");
-      var page = embedSheet(sheetPage(heading, body), { sheet: "treasurer", date: date, by: by, title: titleText, items: items, balances: balances, note: note });
+      var page = embedSheet(sheetPage(heading, body), { sheet: "treasurer", date: date, by: by, title: titleText, items: items, balances: balances, note: note, signed: fieldText(live, "signed"), signedDate: signedDate });
       var result = await saveFilledSheet("part-file-treasurer", "part-file-treasurer", heading, page, function () {
         clearFields(form);
       }, "part-treasurer");
@@ -3688,10 +3723,12 @@
         });
         productTable += "</tbody></table><p>Product profit is not added into net profit unless those totals were typed above.</p>";
       }
+      var by = fieldText(form, "by");
+      var signedDate = fieldText(form, "signed-date");
       var title = date + " " + name;
       rememberFundRow(form, { date: date, name: name, came: cameRaw, cost: costRaw, goal: goal, collected: collected, outstanding: outstanding, deposits: deposits, year: year, status: status });
       var savedFundId = form.getAttribute("data-fund-id") || "";
-      var page = embedSheet(sheetPage(title, labeled("Date", date) + labeled("Fundraiser name", name) + labeled("Gross revenue", moneyText(readMoney(cameRaw))) + labeled("Total expenses", costRaw ? moneyText(readMoney(costRaw)) : "—") + labeled("Net profit", moneyText(left)) + labeled("Goal", goal) + labeled("Collected", collected) + labeled("Outstanding", outstanding) + labeled("Deposits", deposits) + labeled("Where the profit goes", goes) + productTable + noteBlock(note)), { sheet: "fundraiser", date: date, name: name, came: cameRaw, cost: costRaw, goes: goes, note: note, products: products, goal: goal, collected: collected, outstanding: outstanding, deposits: deposits, year: year, status: status, publicText: publicText, annual: annual, fundId: savedFundId });
+      var page = embedSheet(sheetPage(title, labeled("Date", date) + labeled("Prepared by", by) + labeled("Fundraiser name", name) + labeled("Gross revenue", moneyText(readMoney(cameRaw))) + labeled("Total expenses", costRaw ? moneyText(readMoney(costRaw)) : "—") + labeled("Net profit", moneyText(left)) + labeled("Goal", goal) + labeled("Collected", collected) + labeled("Outstanding", outstanding) + labeled("Deposits", deposits) + labeled("Where the profit goes", goes) + labeled("Signature date", signedDate) + productTable + noteBlock(note)), { sheet: "fundraiser", date: date, name: name, by: by, signedDate: signedDate, came: cameRaw, cost: costRaw, goes: goes, note: note, products: products, goal: goal, collected: collected, outstanding: outstanding, deposits: deposits, year: year, status: status, publicText: publicText, annual: annual, fundId: savedFundId });
       var result = await saveFilledSheet("part-file-fund", "part-file-fund", title, page, function () {
         clearFields(form);
         form.removeAttribute("data-fund-id");
@@ -4083,12 +4120,16 @@
       if (sheet === "signin") {
         setField(form, "date", data.date);
         setField(form, "meeting", data.meeting);
+        setField(form, "sheet", data.sheet);
+        setField(form, "sheets", data.sheets);
         setKind(form, data.kind || data.meeting);
         writePeople(form, data.people || []);
         paintSignin();
       } else if (sheet === "agenda") {
         setField(form, "date", data.date);
         setField(form, "meeting", data.meeting);
+        setField(form, "time", data.time);
+        setField(form, "place", data.place);
         setField(form, "items", data.items);
         setKind(form, data.kind);
         if (data.agenda) {
@@ -4100,6 +4141,8 @@
         setField(form, "date", data.date);
         setField(form, "by", data.by);
         setField(form, "note", data.note);
+        setField(form, "signed", data.signed);
+        setField(form, "signed-date", data.signedDate);
         if (data.items || data.balances || data.title) {
           setField(form, "title", data.title);
           (data.items || []).forEach(function (item, index) {
@@ -4124,6 +4167,8 @@
       } else if (sheet === "fundraiser") {
         setField(form, "date", data.date);
         setField(form, "name", data.name);
+        setField(form, "by", data.by);
+        setField(form, "signed-date", data.signedDate);
         setField(form, "came", data.came);
         setField(form, "cost", data.cost);
         setField(form, "goes", data.goes);
@@ -6289,6 +6334,13 @@
     }
     window.addEventListener("beforeprint", setPaperTitle);
     window.addEventListener("beforeprint", function () {
+      document.querySelectorAll("#papers [data-vote]").forEach(function (block) {
+        var used = false;
+        block.querySelectorAll("input, textarea").forEach(function (el) {
+          if ((el.value || "").trim()) used = true;
+        });
+        block.classList.toggle("skip-print", !used && block.getAttribute("data-vote") !== "1");
+      });
       document.querySelectorAll("#papers .sheet-form textarea.fill-in").forEach(function (box) {
         var lines = box.nextElementSibling;
         if (!lines || !lines.classList.contains("hand-lines")) return;
