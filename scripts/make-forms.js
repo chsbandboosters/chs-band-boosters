@@ -159,7 +159,6 @@ function room(ctx, needed, heading) {
 
 function datePair(ctx) {
   label(ctx, "Date (MM/DD/YYYY)", LEFT, ctx.y, 9);
-  note(ctx, "Example 01/11/2027. A full date such as Monday, January 11, 2027 also fits.", 188, ctx.y);
   ctx.y -= drop(9);
   const h = 18;
   ctx.y -= h;
@@ -405,7 +404,7 @@ async function treasurer() {
   datePair(ctx);
   fieldBlock(ctx, "Prepared by — the person who wrote this report", "by", WIDTH, 40, "Prepared by");
   fieldBlock(ctx, "Report title", "title", WIDTH, 60, "Report title");
-  note(ctx, "Description and amount are on the same line. Example amount: $12,345.67", LEFT, ctx.y);
+  note(ctx, "Write the description and the amount on the same line.", LEFT, ctx.y);
   ctx.y -= 14;
   for (let i = 1; i <= 4; i++) {
     const top = ctx.y;
