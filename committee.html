@@ -2263,7 +2263,7 @@
         function vote(n) {
           return '<section class="clean-block" data-vote="' + n + '"><h2>Motion ' + n + "</h2>" + area(' data-field="what" aria-label="Motion ' + n + '"') + block("Proposed by", line("", ' data-field="by" aria-label="Proposed by"')) + block("Seconded by", line("", ' data-field="second" aria-label="Seconded by"')) + '<div class="clean-meta"><label class="clean-fact"><span>Votes for</span>' + line("", ' data-field="yes" inputmode="numeric" aria-label="Votes for"') + '</label><label class="clean-fact"><span>Votes against</span>' + line("", ' data-field="no" inputmode="numeric" aria-label="Votes against"') + '</label><label class="clean-fact"><span>Abstentions</span>' + line("", ' data-field="abstain" inputmode="numeric" aria-label="Abstentions"') + "</label></div>" + block("Result", line("", ' data-field="passed" aria-label="Result"')) + block("Notes", area(' data-field="note" aria-label="Notes"')) + (n > 1 ? '<p class="no-print"><button type="button" class="text-btn remove-motion">Remove</button></p>' : "") + "</section>";
         }
-        mount(votes, "Motions and votes", facts([["Date (MM/DD/YYYY)", "date"]]) + '<p class="money-hint no-print">Add every motion from this meeting. Type the result the committee agreed to. This page does not decide pass or fail. Print only the motions you used.</p>' + vote(1) + vote(2));
+        mount(votes, "Motions and votes", facts([["Date (MM/DD/YYYY)", "date"]]) + '<p class="money-hint no-print">Add every motion from this meeting. Type the result the committee agreed to. Print only the motions you used.</p>' + vote(1) + vote(2));
         var voteActions = votes.querySelector(".clean-actions");
         if (!voteActions) {
           voteActions = document.createElement("div");
@@ -2597,7 +2597,7 @@
         ["part-minutes", "forms/meeting-notes.pdf?v=118", "Meeting-notes.pdf", "Meeting notes", "part-file-minutes", "Minutes", "meeting notes", "Save meeting notes", "Meetings, then Meeting notes, then Save meeting notes.", "Use the same section order as the agenda. Mark approved as written or approved with corrections.", "View saved meeting notes"],
         ["part-treasurer", "forms/treasurer-report.pdf?v=118", "Treasurer-report.pdf", "Treasurer report", "part-file-treasurer", "Treasurer reports", "treasurer report", "Save treasurer report", "Financial, then Treasurer, then Save treasurer report.", "Prepared by is the writer. The treasurer signature is separate.", "View saved treasurer reports"],
         ["part-fundraiser", "forms/fundraising-report.pdf?v=118", "Fundraising-report.pdf", "Fundraising report", "part-file-fund", "Fundraising reports", "fundraiser report", "Save fundraising report", "Fundraising, then Fundraiser, then Save fundraising report.", "The website calculates net profit. On the PDF, subtract by hand.", "View saved fundraising reports"],
-        ["part-votes", "forms/votes.pdf?v=118", "Votes.pdf", "Votes", "part-file-votes", "Votes", "votes", "Save votes", "Meetings, then Motions and votes, then Save votes.", "Print only the motion pages you used. Type the result. The form does not decide pass or fail.", "View saved votes"]
+        ["part-votes", "forms/votes.pdf?v=119", "Votes.pdf", "Votes", "part-file-votes", "Votes", "votes", "Save votes", "Meetings, then Motions and votes, then Save votes.", "Print only the motion pages you used. Type the result.", "View saved votes"]
       ].forEach(function (item) {
         var part = box.querySelector("#" + item[0]);
         if (!part) return;

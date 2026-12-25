@@ -378,7 +378,7 @@ function motion(ctx, n) {
   fieldAt(ctx, "Votes against", "vote-" + n + "-against", 224, top, 160, 6, "Motion " + n + " votes against");
   fieldAt(ctx, "Abstentions", "vote-" + n + "-abstain", 400, top, 164, 6, "Motion " + n + " abstentions");
   ctx.y = bottom - 8;
-  fieldBlock(ctx, "Result — type what the committee decided. This form does not decide pass or fail.", "vote-" + n + "-passed", WIDTH, 40, "Motion " + n + " result");
+  fieldBlock(ctx, "Result — type what the committee decided.", "vote-" + n + "-passed", WIDTH, 40, "Motion " + n + " result");
   box(ctx, "Notes", "vote-" + n + "-note", 56, "Motion " + n + " notes");
 }
 
