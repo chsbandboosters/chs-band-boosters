@@ -183,6 +183,7 @@
     #papers .clean-form .form-label { display: block; margin: 8px 0 4px; }
     #papers .money-summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 0 0 8px; }
     #papers .form-foot { display: none; }
+    #papers .secretary-name { display: block; width: 100%; max-width: 36rem; }
     @media print {
       #papers .form-foot { display: flex !important; justify-content: space-between; position: fixed; bottom: 0; left: 0; right: 0; font-size: 10px; color: #111; background: #fff; }
       #papers [data-vote].skip-print { display: none !important; }
@@ -383,7 +384,7 @@
       #papers .clean-form .clean-logo { width: 36px !important; margin: 0 auto 1px !important; }
       #papers .clean-form .line { display: block !important; width: 100% !important; box-sizing: border-box !important; height: 20px !important; min-height: 0 !important; padding: 0 2px !important; margin: 0 !important; border: 0 !important; border-bottom: 1px solid #222 !important; border-radius: 0 !important; background: transparent !important; font: 12px Georgia, serif !important; color: #111 !important; box-shadow: none !important; line-height: 18px !important; }
       #papers .clean-form textarea.line { display: block !important; height: 36px !important; min-height: 0 !important; line-height: 16px !important; }
-      #papers .clean-form textarea.long-text { height: 64px !important; line-height: 16px !important; overflow: hidden !important; background: #fff !important; border: 1px solid #222 !important; }
+      #papers .clean-form textarea.long-text { height: 80px !important; line-height: 16px !important; overflow: hidden !important; background: #fff !important; border: 1px solid #222 !important; }
       #papers .clean-form .clean-date-row { display: block !important; max-width: 16rem !important; margin: 0 0 8px !important; }
       #papers .clean-form .clean-date-row .clean-fact { flex-direction: column !important; align-items: stretch !important; }
       #papers .clean-form .clean-kind { margin: 8px 0 10px !important; clear: both !important; }
@@ -2153,11 +2154,14 @@
     function buildCleanForms(box) {
       function line(name, extra, cls) {
         var dated = name === "date" || name === "signed-date";
-        var limit = dated ? ' placeholder="MM/DD/YYYY" maxlength="32"' : "";
+        var limit = dated ? ' placeholder="MM/DD/YYYY" maxlength="31"' : "";
         return '<input class="line' + (cls ? " " + cls : "") + '" autocomplete="off"' + (name ? ' name="' + name + '"' : "") + limit + (extra || "") + ">";
       }
       function area(extra) {
-        return '<textarea class="line long-text" rows="4" autocomplete="off"' + (extra || "") + '></textarea><p class="continue-note">If this fills the printed box, the rest prints in the continuation area. Keep any dollar amount in the text.</p><p class="motion-warn" hidden>This is longer than the printed box. The full text, including the last line, prints in the continuation area.</p><p class="print-continue"></p>';
+        var aria = "";
+        var named = /(?:data-agenda|data-field|name)="([^"]+)"/.exec(extra || "");
+        if (named && (extra || "").indexOf("aria-label") < 0) aria = ' aria-label="' + named[1].replace(/-/g, " ") + '"';
+        return '<textarea class="line long-text" rows="4" autocomplete="off"' + aria + (extra || "") + '></textarea><p class="motion-warn" hidden>This is longer than the printed box. The ending will not print. Shorten it, or put the rest on the continuation page and name the section.</p><p class="print-continue"></p>';
       }
       function block(title, inner) {
         return '<section class="clean-block"><h2>' + title + "</h2>" + inner + "</section>";
@@ -2215,7 +2219,7 @@
       var sign = box.querySelector("#part-signin");
       if (sign) {
         var names = "";
-        for (var i = 0; i < 18; i++) names += "<li data-person>" + line("", ' data-field="name" maxlength="48"') + line("", ' data-field="phone"', "skip") + "</li>";
+        for (var i = 0; i < 18; i++) names += "<li data-person>" + line("", ' data-field="name" maxlength="48" aria-label="Name"') + line("", ' data-field="phone" aria-label="Phone, optional"', "skip") + "</li>";
         mount(sign, "Meeting sign-in", facts([["Date (MM/DD/YYYY)", "date"]]) + '<div class="clean-meta"><label class="clean-fact"><span>Sheet</span>' + line("sheet", ' maxlength="3"') + '</label><label class="clean-fact"><span>of</span>' + line("sheets", ' maxlength="3"') + '</label></div><p class="money-hint">Use another sheet when more than 18 people sign in. Keep each sheet to one page.</p><p class="signin-count no-print" id="signin-count">0 names</p><p class="clean-block"><h2>Name</h2></p><ol class="clean-sign" id="signin-people">' + names + "</ol>");
       }
       var agenda = box.querySelector("#part-agenda");
@@ -2227,7 +2231,7 @@
           for (var n = 0; n < part[1]; n++) list += area(' data-agenda="' + part[0] + '"');
           list += "</li>";
         });
-        mount(agenda, "Agenda", facts([["Date (MM/DD/YYYY)", "date"], ["Time", "time"], ["Location", "place"]], false) + kind() + list + "</ol>");
+        mount(agenda, "Agenda", facts([["Date (MM/DD/YYYY)", "date"], ["Time", "time"], ["Location", "place"]], false) + kind() + '<p class="money-hint">Each box prints 4 lines. If it does not fit, the ending will not print in that box. Put the rest on the continuation page and name the section.</p>' + list + "</ol>");
       }
       var minutes = box.querySelector("#part-minutes");
       if (minutes) {
@@ -2235,12 +2239,12 @@
         var order = '<ol class="minutes-order clean-order">';
         notes.forEach(function (part, index) {
           order += '<li class="minutes-block"><p class="minutes-title">' + part[0] + "</p>";
-          if (part[1] === "approve") order += '<p class="clean-kind clean-approve"><label><input type="checkbox" name="approved-written"><i></i> Approved as written</label><label><input type="checkbox" name="approved-corrections"><i></i> Approved with corrections</label></p>' + area(' name="corrections"');
+          if (part[1] === "approve") order += '<p class="clean-kind clean-approve"><label><input type="radio" name="minutes-approval" value="Approved as written"><i></i> Approved as written</label><label><input type="radio" name="minutes-approval" value="Approved with corrections"><i></i> Approved with corrections</label></p><p class="money-hint">Choose one, or leave both blank.</p>' + area(' name="corrections"');
           else for (var n = 0; n < part[1]; n++) order += area(' name="note-' + (index + 1) + (n ? String.fromCharCode(97 + n) : "") + '"');
           order += "</li>";
         });
         order += "</ol>";
-        mount(minutes, "Meeting notes", facts([["Date (MM/DD/YYYY)", "date"], ["Started", "started"], ["Ended", "ended"], ["Location", "place"], ["Led by", "led"], ["Secretary", "secretary"], ["Number present", "present"]], false) + kind() + order + block("Decisions, who is responsible, and due date", area(' name="decisions"')) + '<label class="clean-fact"><span>Next meeting</span>' + line("next") + '</label><p class="clean-signoff"><span>Secretary signature</span><i></i></p><label class="clean-fact"><span>Signature date (MM/DD/YYYY)</span>' + line("signed-date") + "</label>");
+        mount(minutes, "Meeting notes", facts([["Date (MM/DD/YYYY)", "date"], ["Started", "started"], ["Ended", "ended"], ["Location", "place"], ["Led by", "led"], ["Number present", "present"]], false) + '<label class="clean-fact secretary-name"><span>Secretary</span>' + line("secretary", ' maxlength="31"') + "</label>" + kind() + '<p class="money-hint">Each box prints 4 lines. If it does not fit, the ending will not print in that box. Put the rest on the continuation page and name the section.</p>' + order + block("Decisions, who is responsible, and due date", area(' name="decisions"')) + '<label class="clean-fact"><span>Next meeting</span>' + line("next") + '</label><p class="clean-signoff"><span>Secretary signature</span><i></i></p><label class="clean-fact"><span>Signature date (MM/DD/YYYY)</span>' + line("signed-date") + "</label>");
       }
       var treasurer = box.querySelector("#part-treasurer");
       if (treasurer) {
@@ -2252,12 +2256,12 @@
       }
       var fund = box.querySelector("#part-fundraiser");
       if (fund) {
-        mount(fund, "Fundraising report", facts([["Date (MM/DD/YYYY)", "date"], ["Prepared by", "by"]], false) + block("Fundraiser name", line("name", ' maxlength="80"')) + '<section class="clean-block"><h2>Financial summary</h2><p class="money-hint">The website subtracts for you. On the downloaded PDF, net profit = gross revenue − total expenses. Do that subtraction by hand.</p><div class="money-summary">' + block("Gross revenue ($)", line("came", ' inputmode="decimal" maxlength="16"')) + block("Total expenses ($)", line("cost", ' inputmode="decimal" maxlength="16"')) + block("Net profit ($)", '<b data-total="left">$0.00</b>') + "</div></section>" + block("Where the profit goes", line("goes", ' maxlength="80"')) + '<section class="money-card" id="product-card"><h2>Products</h2><p class="money-hint" id="product-total">Optional. Leave this blank for a restaurant night. A product name can be as long as White Chocolate Bundt Cakes. These lines stay on this report. They are not added to the treasurer report.</p><div id="product-rows"><div class="product-row" data-product><input class="line" data-field="item" placeholder="Product" maxlength="48" autocomplete="off"><input class="line" data-field="price" inputmode="decimal" maxlength="12" placeholder="Selling price" autocomplete="off"><input class="line" data-field="vendor" inputmode="decimal" maxlength="12" placeholder="Vendor cost" autocomplete="off"><input class="line" data-field="qty" inputmode="decimal" maxlength="8" placeholder="Quantity" autocomplete="off"></div></div><p class="no-print"><button type="button" class="gold-btn" id="add-product">Add a product</button></p></section>' + block("Note", '<textarea class="line long-text" name="note" rows="3" maxlength="300"></textarea>') + '<div class="money-line"><label class="stack-field"><span class="form-label">Signature</span>' + line("signed", ' maxlength="48"') + '</label><label class="stack-field"><span class="form-label">Signature date (MM/DD/YYYY)</span>' + line("signed-date") + "</label></div>");
+        mount(fund, "Fundraising report", facts([["Date (MM/DD/YYYY)", "date"], ["Prepared by", "by"]], false) + block("Fundraiser name", line("name", ' maxlength="80"')) + '<section class="clean-block"><h2>Financial summary</h2><p class="money-hint">The website subtracts for you. On the downloaded PDF, net profit = gross revenue − total expenses. Do that subtraction by hand.</p><div class="money-summary">' + block("Gross revenue ($)", line("came", ' inputmode="decimal" maxlength="16"')) + block("Total expenses ($)", line("cost", ' inputmode="decimal" maxlength="16"')) + block("Net profit ($)", '<b data-total="left">$0.00</b>') + "</div></section>" + block("Where the profit goes", line("goes", ' maxlength="80"')) + '<section class="money-card" id="product-card"><h2>Products</h2><p class="money-hint" id="product-total">Optional. Leave this blank for a restaurant night. A product name can be as long as White Chocolate Bundt Cakes. These lines stay on this report. They are not added to the treasurer report.</p><div id="product-rows"><div class="product-row" data-product><input class="line" data-field="item" placeholder="Product" maxlength="34" aria-label="Product name" autocomplete="off"><input class="line" data-field="price" inputmode="decimal" maxlength="12" placeholder="Selling price" autocomplete="off"><input class="line" data-field="vendor" inputmode="decimal" maxlength="12" placeholder="Vendor cost" autocomplete="off"><input class="line" data-field="qty" inputmode="decimal" maxlength="8" placeholder="Quantity" autocomplete="off"></div></div><p class="no-print"><button type="button" class="gold-btn" id="add-product">Add a product</button></p></section>' + block("Note", '<textarea class="line long-text" name="note" rows="3" maxlength="300"></textarea>') + '<div class="money-line"><label class="stack-field"><span class="form-label">Signature</span>' + line("signed", ' maxlength="48"') + '</label><label class="stack-field"><span class="form-label">Signature date (MM/DD/YYYY)</span>' + line("signed-date") + "</label></div>");
       }
       var votes = box.querySelector("#part-votes");
       if (votes) {
         function vote(n) {
-          return '<section class="clean-block" data-vote="' + n + '"><h2>Motion ' + n + "</h2>" + block("Motion", area(' data-field="what"')) + block("Proposed by", line("", ' data-field="by"')) + block("Seconded by", line("", ' data-field="second"')) + '<div class="clean-meta"><label class="clean-fact"><span>Votes for</span>' + line("", ' data-field="yes" inputmode="numeric"') + '</label><label class="clean-fact"><span>Votes against</span>' + line("", ' data-field="no" inputmode="numeric"') + '</label><label class="clean-fact"><span>Abstentions</span>' + line("", ' data-field="abstain" inputmode="numeric"') + "</label></div>" + block("Result", line("", ' data-field="passed" placeholder="Passed or failed"')) + block("Notes", area(' data-field="note"')) + (n > 1 ? '<p class="no-print"><button type="button" class="text-btn remove-motion">Remove</button></p>' : "") + "</section>";
+          return '<section class="clean-block" data-vote="' + n + '"><h2>Motion ' + n + "</h2>" + area(' data-field="what" aria-label="Motion ' + n + '"') + block("Proposed by", line("", ' data-field="by" aria-label="Proposed by"')) + block("Seconded by", line("", ' data-field="second" aria-label="Seconded by"')) + '<div class="clean-meta"><label class="clean-fact"><span>Votes for</span>' + line("", ' data-field="yes" inputmode="numeric" aria-label="Votes for"') + '</label><label class="clean-fact"><span>Votes against</span>' + line("", ' data-field="no" inputmode="numeric" aria-label="Votes against"') + '</label><label class="clean-fact"><span>Abstentions</span>' + line("", ' data-field="abstain" inputmode="numeric" aria-label="Abstentions"') + "</label></div>" + block("Result", line("", ' data-field="passed" placeholder="Passed or failed" aria-label="Result"')) + block("Notes", area(' data-field="note" aria-label="Notes"')) + (n > 1 ? '<p class="no-print"><button type="button" class="text-btn remove-motion">Remove</button></p>' : "") + "</section>";
         }
         mount(votes, "Motions and votes", facts([["Date (MM/DD/YYYY)", "date"]]) + '<p class="money-hint no-print">Add every motion from this meeting. Type the result the committee agreed to. This page does not decide pass or fail. Print only the motions you used.</p>' + vote(1) + vote(2));
         var voteActions = votes.querySelector(".clean-actions");
@@ -2588,12 +2592,12 @@
     }
     function offerPdfForms(box) {
       [
-        ["part-signin", "forms/meeting-sign-in.pdf?v=116", "Meeting-sign-in.pdf", "Meeting sign-in", "part-file-signin", "Sign-in sheets", "sign-in", "Save sign-in", "Meeting sign-in, then Save sign-in.", "Type the date as MM/DD/YYYY, choose one kind of meeting, and type the names. March is the annual meeting.", "View saved sign-in sheets"],
-        ["part-agenda", "forms/agenda.pdf?v=116", "Agenda.pdf", "Agenda", "part-file-agenda", "Agendas", "agenda", "Save agenda", "Meetings, then Agenda, then Save agenda.", "Type the date as MM/DD/YYYY, the time, the location, and the agenda lines. Print the continuation page only if you used it.", "View saved agendas"],
-        ["part-minutes", "forms/meeting-notes.pdf?v=116", "Meeting-notes.pdf", "Meeting notes", "part-file-minutes", "Minutes", "meeting notes", "Save meeting notes", "Meetings, then Meeting notes, then Save meeting notes.", "Use the same section order as the agenda. Mark approved as written or approved with corrections.", "View saved meeting notes"],
-        ["part-treasurer", "forms/treasurer-report.pdf?v=116", "Treasurer-report.pdf", "Treasurer report", "part-file-treasurer", "Treasurer reports", "treasurer report", "Save treasurer report", "Financial, then Treasurer, then Save treasurer report.", "Prepared by is the writer. The treasurer signature is separate. Amounts can include 12345.67.", "View saved treasurer reports"],
-        ["part-fundraiser", "forms/fundraising-report.pdf?v=116", "Fundraising-report.pdf", "Fundraising report", "part-file-fund", "Fundraising reports", "fundraiser report", "Save fundraising report", "Fundraising, then Fundraiser, then Save fundraising report.", "The website calculates net profit. On the PDF, subtract by hand. Product names can be as long as White Chocolate Bundt Cakes.", "View saved fundraising reports"],
-        ["part-votes", "forms/votes.pdf?v=116", "Votes.pdf", "Votes", "part-file-votes", "Votes", "votes", "Save votes", "Meetings, then Motions and votes, then Save votes.", "Print only the motion pages you used. Type the result. The form does not decide pass or fail.", "View saved votes"]
+        ["part-signin", "forms/meeting-sign-in.pdf?v=117", "Meeting-sign-in.pdf", "Meeting sign-in", "part-file-signin", "Sign-in sheets", "sign-in", "Save sign-in", "Meeting sign-in, then Save sign-in.", "Type the date as MM/DD/YYYY, choose one kind of meeting, and type the names. March is the annual meeting.", "View saved sign-in sheets"],
+        ["part-agenda", "forms/agenda.pdf?v=117", "Agenda.pdf", "Agenda", "part-file-agenda", "Agendas", "agenda", "Save agenda", "Meetings, then Agenda, then Save agenda.", "Type the date as MM/DD/YYYY, the time, the location, and the agenda lines. Print the continuation page only if you used it.", "View saved agendas"],
+        ["part-minutes", "forms/meeting-notes.pdf?v=117", "Meeting-notes.pdf", "Meeting notes", "part-file-minutes", "Minutes", "meeting notes", "Save meeting notes", "Meetings, then Meeting notes, then Save meeting notes.", "Use the same section order as the agenda. Mark approved as written or approved with corrections.", "View saved meeting notes"],
+        ["part-treasurer", "forms/treasurer-report.pdf?v=117", "Treasurer-report.pdf", "Treasurer report", "part-file-treasurer", "Treasurer reports", "treasurer report", "Save treasurer report", "Financial, then Treasurer, then Save treasurer report.", "Prepared by is the writer. The treasurer signature is separate. Amounts can include 12345.67.", "View saved treasurer reports"],
+        ["part-fundraiser", "forms/fundraising-report.pdf?v=117", "Fundraising-report.pdf", "Fundraising report", "part-file-fund", "Fundraising reports", "fundraiser report", "Save fundraising report", "Fundraising, then Fundraiser, then Save fundraising report.", "The website calculates net profit. On the PDF, subtract by hand. Product names can be as long as White Chocolate Bundt Cakes.", "View saved fundraising reports"],
+        ["part-votes", "forms/votes.pdf?v=117", "Votes.pdf", "Votes", "part-file-votes", "Votes", "votes", "Save votes", "Meetings, then Motions and votes, then Save votes.", "Print only the motion pages you used. Type the result. The form does not decide pass or fail.", "View saved votes"]
       ].forEach(function (item) {
         var part = box.querySelector("#" + item[0]);
         if (!part) return;
@@ -3006,7 +3010,7 @@
         + line("Led by", fieldText(form, "led"))
         + line("Secretary", fieldText(form, "secretary"))
         + line("Number present", fieldText(form, "present"))
-        + line("Minutes", (form.querySelector('[name="approved-written"]') && form.querySelector('[name="approved-written"]').checked ? "Approved as written. " : "") + (form.querySelector('[name="approved-corrections"]') && form.querySelector('[name="approved-corrections"]').checked ? "Approved with corrections. " : "") + fieldText(form, "corrections"))
+        + line("Minutes", ((form.querySelector('input[name="minutes-approval"]:checked') || {}).value || "") + (fieldText(form, "corrections") ? " " + fieldText(form, "corrections") : ""))
         + line("Decisions", fieldText(form, "decisions"))
         + line("Signature date", fieldText(form, "signed-date"))
         + moneyHtml
